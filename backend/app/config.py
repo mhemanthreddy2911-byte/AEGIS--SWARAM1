@@ -18,7 +18,8 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 class Settings:
-    database_url: str = os.getenv("DATABASE_URL", "sqlite:///./aegis.db")
+    # Serverless (Vercel) filesystem is read-only except /tmp — use ephemeral SQLite there.
+    database_url: str = os.getenv("DATABASE_URL", "sqlite:////tmp/aegis.db" if os.getenv("VERCEL") else "sqlite:///./aegis.db")
     redis_url: str = os.getenv("REDIS_URL", "")
     jwt_secret: str = os.getenv("JWT_SECRET", "aegis-swarm-dev-secret-change-in-production")
     jwt_alg: str = "HS256"

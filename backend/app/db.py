@@ -4,7 +4,14 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from .config import settings
 
 url = settings.database_url
-connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+# Hosted Postgres strings use postgres:// or postgresql://; the installed driver is psycopg 3.
+for _prefix in ("postgres://", "postgresql://"):
+    if url.startswith(_prefix):
+        url = "postgresql+psycopg://" + url[len(_prefix):]
+# Vercel's filesystem is read-only except /tmp.
+if os.getenv("VERCEL") and url.startswith("sqlite"):
+    url = "sqlite:////tmp/aegis.db"
+connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {"prepare_threshold": None}
 engine = create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
